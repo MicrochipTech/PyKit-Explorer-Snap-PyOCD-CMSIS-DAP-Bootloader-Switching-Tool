@@ -441,6 +441,12 @@ the bootloader from your backup file, protects it again, and reinstalls CircuitP
 
 You need `bootloader_backup.bin` in the project folder (made by Task A).
 
+> **Lost your backup?** Run the command below anyway. When it can't find
+> `bootloader_backup.bin`, it asks whether to use the **factory bootloader** that comes with these
+> tools (in the `firmware` folder). Type **`y`** and press **Enter**, then carry on from step 4.
+> If you *do* have your backup somewhere, type **`n`** instead, put it back in the project folder
+> and run the command again.
+
 1. Close MPLAB X / VS Code / IPE ([step 8.1](#81-before-you-plug-anything-in)).
 2. Make sure **both** USB cables are plugged into the computer: the Snap's, **and** the board's
    USB-C (that's how CircuitPython is copied onto the board).
@@ -525,7 +531,7 @@ If the bootloader is fine but CircuitPython is broken or missing, you don't need
 | `SWD/JTAG communication failure (No ACK)`                                  | The Snap can't talk to the chip                                            | The board isn't powered (check its USB-C), the wiring is wrong, or a serial terminal is open. Fix and run again                                                                                               |
 | `already exists. Use --force to overwrite it` (Task A)                     | You already have backup files in the folder                                | **Stop and think.** If they are from *this* board and you just want to wipe again, the board is probably already wiped. Ask your instructor before using `--force`, because it replaces your backup |
 | `the bootloader area does not look like a valid bootloader` (Task A)       | The chip is already blank (probably already wiped)                         | Nothing was changed. You can already program it in C/C++                                                                                                                                                      |
-| `bootloader file 'bootloader_backup.bin' not found` (Task B)               | The backup file isn't in the project folder                                | Put your saved `bootloader_backup.bin` back in the project folder. If you lost it, ask your instructor for a copy                                                                                           |
+| `bootloader file 'bootloader_backup.bin' not found` (Task B)               | The backup file isn't in the project folder                                | Put your saved `bootloader_backup.bin` back in the project folder. If you lost it, see *Lost your backup?* in [Task B](#task-b-put-circuitpython-back)                                                      |
 | `no PYKITBOOT drive ... found`                                             | The board's bootloader isn't showing its drive                             | Check the board's USB-C is plugged into the **computer**. Double-tap RESET and try again                                                                                                                |
 | `timed out ... waiting for a new CIRCUITPY drive`                          | CircuitPython took too long to start                                       | Unplug the board's USB-C, plug it back in, and check whether CIRCUITPY appears                                                                                                                                |
 | `the target operations above succeeded, but ...`                           | The board part worked; only putting the Snap back on MPLAB firmware failed | Copy the command shown in the message, paste it and press Enter                                                                                                                                               |

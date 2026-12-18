@@ -7,6 +7,8 @@ __pycache__/
 
 # Bootloader / fuse backups read from a device - keep them out of version control
 *.bin
+# ...except the factory bootloader shipped with the repo (fallback if a backup is lost)
+!firmware/bootloader-microchip_pykit_explorer-v4.0.0-2-g56ba60c.bin
 
 # Older backups kept by hand
 old_backups/

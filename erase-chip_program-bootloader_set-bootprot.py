@@ -18,6 +18,8 @@ Steps:
      after the copy, so the Snap is not reflashed while the board's bootloader is waiting.
 
 The bootloader file is normally the one saved by remove-bootloader_clear-bootprot_erase-chip.py.
+If -i is not given and bootloader_backup.bin is missing, the script offers to use the factory
+bootloader kept in firmware/ (FACTORY_BOOTLOADER below) instead.
 """
 
 import argparse
@@ -35,13 +37,20 @@ from same51_nvm import ScriptError, info, step  # noqa: E402
 
 COPY_UF2_WAIT_S = 30.0          # --copy-uf2: how long to wait for PYKITBOOT after the reset
 
+# PyKit Explorer factory bootloader (UF2 bootloader v4.0.0-2-g56ba60c, identical to a backup read
+# from a board). Offered when no -i is given and the student's bootloader_backup.bin is missing.
+FACTORY_BOOTLOADER = (Path(__file__).resolve().parent / "firmware"
+                      / "bootloader-microchip_pykit_explorer-v4.0.0-2-g56ba60c.bin")
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Erase the ATSAME51J20A 1 MB main flash, program a 16 KB bootloader at "
                     "0x00000000 and set the BOOTPROT fuse to protect 16 KB.")
-    parser.add_argument("-i", "--input", metavar="PATH", default=nvm.DEFAULT_BOOTLOADER_FILE,
-                        help=f"bootloader .bin file to program (default: {nvm.DEFAULT_BOOTLOADER_FILE}). "
+    parser.add_argument("-i", "--input", metavar="PATH", default=None,
+                        help=f"bootloader .bin file to program (default: {nvm.DEFAULT_BOOTLOADER_FILE}; "
+                             "if that is missing, offers the factory bootloader in "
+                             f"{FACTORY_BOOTLOADER.parent.name}/{FACTORY_BOOTLOADER.name}). "
                              f"Must be exactly {nvm.BOOTLOADER_SIZE} bytes.")
     parser.add_argument("--copy-uf2", action="store_true",
                         help=f"afterwards, copy {uf2tool.UF2_PATH.parent.name}/{uf2tool.UF2_PATH.name} "
@@ -53,15 +62,35 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def choose_bootloader_file(args: argparse.Namespace) -> Path:
+    """The -i file if given; else bootloader_backup.bin; else (after asking) the factory copy."""
+    if args.input is not None:
+        bl_path = Path(args.input)
+        if not bl_path.is_file():
+            raise ScriptError(f"bootloader file '{bl_path}' not found")
+        return bl_path
+
+    bl_path = Path(nvm.DEFAULT_BOOTLOADER_FILE)
+    if bl_path.is_file():
+        return bl_path
+    if not FACTORY_BOOTLOADER.is_file():
+        raise ScriptError(f"bootloader file '{bl_path}' not found (and the factory copy "
+                          f"{FACTORY_BOOTLOADER} is missing too)")
+    info(f"'{bl_path}' (your backup from Task A) was not found in {Path.cwd()}")
+    info(f"this folder has a copy of the PyKit Explorer factory bootloader: "
+         f"{FACTORY_BOOTLOADER.parent.name}/{FACTORY_BOOTLOADER.name}")
+    nvm.confirm("Use the factory bootloader instead? (Answer no if you have your own backup: "
+                f"put it back here as {nvm.DEFAULT_BOOTLOADER_FILE} and run again.)", args.yes)
+    return FACTORY_BOOTLOADER
+
+
 def main() -> None:
     args = parse_args()
     nvm.configure_logging(args.verbose)
     nvm.require_packet_workaround(args)
 
     step("Checking bootloader file")
-    bl_path = Path(args.input)
-    if not bl_path.is_file():
-        raise ScriptError(f"bootloader file '{bl_path}' not found")
+    bl_path = choose_bootloader_file(args)
     bootloader = bl_path.read_bytes()
     info(f"file: {bl_path.resolve()} ({len(bootloader)} bytes)")
     if len(bootloader) != nvm.BOOTLOADER_SIZE:

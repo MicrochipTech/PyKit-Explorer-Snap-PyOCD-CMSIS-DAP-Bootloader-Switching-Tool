@@ -158,7 +158,7 @@ What it does, in order (it stops at the first failure):
 
 | Option | Meaning |
 |---|---|
-| `-i`, `--input PATH` | Bootloader file to program (default `bootloader_backup.bin` in the current folder) |
+| `-i`, `--input PATH` | Bootloader file to program (default `bootloader_backup.bin` in the current folder). Without `-i`, if `bootloader_backup.bin` is missing, the script offers to use the [factory bootloader in `firmware/`](#the-factory-bootloader-in-firmware) instead (a y/N question; `--yes` answers it yes) |
 | `--copy-uf2` | After the bootloader is restored, run the UF2 copy below: wait up to 30 s for PYKITBOOT, copy `firmware/firmware.uf2` and check CircuitPython starts. The UF2 is checked before anything on the chip is changed, and the confirmation question covers the copy as well |
 
 If your bootloader `.bin` is smaller than 16 KB, pad it with `0xFF` to exactly 16384 bytes first:
@@ -215,6 +215,22 @@ starts by itself when there's no application in flash, for example right after s
 
 To use a different build, replace `firmware/firmware.uf2` with it (keeping that name) and update
 this table. The tool reads the expected version from the file, so no code changes are needed.
+
+### The factory bootloader in `firmware/`
+
+`firmware/bootloader-microchip_pykit_explorer-v4.0.0-2-g56ba60c.bin` is a copy of the UF2
+bootloader the PyKit Explorer ships with, kept in case a student loses their
+`bootloader_backup.bin`. It is byte-for-byte identical to a backup read from a board with script 1.
+
+| | |
+|---|---|
+| Build | `bootloader-microchip_pykit_explorer-v4.0.0-2-g56ba60c` |
+| Size | 16,384 bytes (initial SP `0x2000DFE0`, reset vector `0x0000054D`) |
+| SHA-256 | `038dd8e6cd4a6175b79137b111398d0640eb9e63b2facfcb7e12b698e09aa7cf` |
+
+Script 2 offers it when run without `-i` and `bootloader_backup.bin` is missing. To use it
+directly: `python erase-chip_program-bootloader_set-bootprot.py -i firmware/bootloader-microchip_pykit_explorer-v4.0.0-2-g56ba60c.bin`.
+It is the only `.bin` file not ignored by `.gitignore`, so students' own backups stay out of git.
 
 ## Options common to scripts 1 and 2
 
